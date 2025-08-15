@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz TPA Magenta BUMN</title>
+  <style>
+     :root {
+      --bg: #0f172a; /* slate-900 */
+      --card: #111827; /* gray-900 */
+      --muted: #334155; /* slate-600 */
+      --text: #e5e7eb; /* gray-200 */
+      --accent: #22d3ee; /* cyan-400 */
+      --accent-2: #a78bfa; /* violet-400 */
+      --ok: #10b981; /* emerald-500 */
+      --bad: #f43f5e; /* rose-500 */
+      --warn: #f59e0b; /* amber-500 */
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: linear-gradient(180deg, #0b1020, #0f172a 30%, #0b1020);
+      color: var(--text);
+    }
+    .container { max-width: 1100px; margin: 24px auto; padding: 16px; }
+    .card {
+      background: radial-gradient(1200px 300px at 10% -20%, rgba(34,211,238,.1), transparent 60%),
+                  radial-gradient(900px 200px at 90% -10%, rgba(167,139,250,.08), transparent 60%),
+                  var(--card);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: 16px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.3);
+    }
+    .row { display: grid; grid-template-columns: 260px 1fr; gap: 16px; }
+    @media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+
+    .sidebar { position: sticky; top: 12px; height: fit-content; }
+    .sidebar .block { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.05); border-radius: 14px; padding: 12px; }
+    .sidebar h3 { margin: 6px 0 10px; font-size: 14px; letter-spacing: .4px; color: #cbd5e1; }
+    .controls { display: grid; gap: 8px; }
+    .btn {
+      appearance: none; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06);
+      color: var(--text); border-radius: 12px; padding: 10px 12px; font-weight: 600; cursor: pointer;
+      transition: transform .08s ease, background .2s ease, border-color .2s ease; width: 100%;
+    }
+    .btn:hover { background: rgba(255,255,255,.1); }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { background: linear-gradient(120deg, rgba(34,211,238,.25), rgba(167,139,250,.25)); border-color: rgba(34,211,238,.4); }
+    .btn.ok { background: rgba(16,185,129,.18); border-color: rgba(16,185,129,.6); }
+    .btn.warn { background: rgba(245,158,11,.16); border-color: rgba(245,158,11,.5); }
+    .btn.bad { background: rgba(244,63,94,.16); border-color: rgba(244,63,94,.5); }
+
+    .status { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 6px; }
+    .dot { height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 12px; cursor: pointer; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.02); }
+    .dot.active { outline: 2px solid var(--accent); }
+    .dot.answered { background: rgba(34,197,94,.15); border-color: rgba(34,197,94,.4); }
+    .dot.marked { background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.5); }
+
+    .quiz-header { display:flex; align-items:center; justify-content: space-between; gap:12px; margin-bottom: 8px; }
+    .quiz-title { font-size: 20px; font-weight: 800; letter-spacing: .3px; }
+    .pill { font-size: 12px; padding: 6px 10px; border-radius: 999px; border:1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06);} 
+
+    .question-card { background: rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius: 16px; padding: 14px; }
+    .meta { display:flex; gap:10px; flex-wrap: wrap; margin-bottom:8px; }
+    .qtext { font-size: 17px; line-height: 1.5; }
+
+    .options { display:grid; gap: 10px; margin-top: 10px; }
+    .opt {
+      display:flex; gap: 10px; align-items:flex-start; padding: 10px; border-radius: 12px; border:1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.02); cursor:pointer;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .opt:hover { background: rgba(255,255,255,.06); }
+    .opt input { margin-top: 3px; }
+
+    .foot { display:flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+    .explain { margin-top: 10px; background: rgba(3, 84, 63, .18); border:1px dashed rgba(34,197,94,.45); padding: 10px; border-radius: 12px; display:none; }
+    .explain.show { display:block; }
+    .explain .ans { font-weight: 800; color: #86efac; }
+
+    .result { margin-top: 12px; background: rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 12px; display:none; }
+    .kunci-toggle { display:none; margin-top: 10px; }
+
+    .grid-nav { display:flex; justify-content: space-between; gap:10px; margin-top: 12px; }
+    .small { font-size: 12px; color: #cbd5e1; }
+    .sep { height:1px; background: rgba(255,255,255,.08); margin: 10px 0; border:0; }
+
+    /* --- Responsive adjustments for mobile --- */
+    @media (max-width: 768px) {
+      .row {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: static;
+        order: -1;
+        margin-bottom: 16px;
+      }
+      .status {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 4px;
+      }
+      .dot {
+        min-width: 36px;
+        flex-shrink: 0;
+      }
+      .btn {
+        padding: 12px 14px;
+        font-size: 16px;
+      }
+      .qtext {
+        font-size: 16px;
+      }
+      .options {
+        gap: 8px;
+      }
+      .opt {
+        padding: 12px;
+        font-size: 15px;
+      }
+      .quiz-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .grid-nav {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="quiz-header">
+        <div class="quiz-title">Simulasi Quiz TPA Magenta BUMN</div>
+        <div class="pill" id="pillProgress">0/0 terjawab</div>
+      </div>
+      <div class="row">
+        <aside class="sidebar">
+          <div class="block" style="margin-bottom:12px;">
+            <h3>Navigasi Soal</h3>
+            <div id="status" class="status"></div>
+          </div>
+          <div class="block" style="margin-bottom:12px;">
+            <h3>Kontrol</h3>
+            <div class="controls">
+              <button class="btn primary" id="btnRandom">Acak Urutan</button>
+              <button class="btn" id="btnReset">Reset Jawaban</button>
+              <button class="btn ok" id="btnSubmit">Kumpulkan & Nilai</button>
+              <button class="btn warn" id="btnToggleKunci" disabled>Tampilkan Kunci & Pembahasan</button>
+            </div>
+          </div>
+          <div class="block">
+            <h3>Info</h3>
+            <div class="small">Jawaban & pembahasan disembunyikan sampai kamu menekan <b>Kumpulkan & Nilai</b>. Setelah dinilai, kamu bisa menekan <b>Tampilkan Kunci & Pembahasan</b>.</div>
+          </div>
+        </aside>
+
+        <main>
+          <div id="quiz"></div>
+          <div class="grid-nav">
+            <button class="btn" id="prevQ">⟵ Sebelumnya</button>
+            <button class="btn" id="nextQ">Berikutnya ⟶</button>
+          </div>
+          <div id="result" class="result"></div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====================
+    // DATA BANK SOAL (40 Soal)
+    // ====================
+    /**
+     * Format soal:
+     * { id, category, question, options: [A,B,C,D], answer: indexBenar(0-3), explanation }
+     */
+    const QUESTIONS = [
+      // Sinonim (1-10)
+      {id:1, category:"Sinonim", question:"Ekstensif", options:["Luas","Kecil","Sempit","Singkat"], answer:0, explanation:"Ekstensif ≈ luas/menjalar."},
+      {id:2, category:"Sinonim", question:"Valid", options:["Sah","Salah","Ragu","Palsu"], answer:0, explanation:"Valid berarti sah/berlaku."},
+      {id:3, category:"Sinonim", question:"Implikasi", options:["Keluhan","Akibat","Permohonan","Landasan"], answer:1, explanation:"Implikasi = dampak/akibat."},
+      {id:4, category:"Sinonim", question:"Ambivalen", options:["Tegas","Bimbang","Gigih","Serius"], answer:1, explanation:"Ambivalen = perasaan bertentangan/bimbang."},
+      {id:5, category:"Sinonim", question:"Analog", options:["Berbeda","Sejenis","Serupa","Terpisah"], answer:2, explanation:"Analog = mirip/serupa."},
+      {id:6, category:"Sinonim", question:"Kredibel", options:["Andal","Cepat","Murah","Keras"], answer:0, explanation:"Kredibel = dapat dipercaya/andal."},
+      {id:7, category:"Sinonim", question:"Konsisten", options:["Labil","Tetap","Ventilasi","Rinci"], answer:1, explanation:"Konsisten = ajek/bertahan."},
+      {id:8, category:"Sinonim", question:"Integritas", options:["Kejujuran","Keberanian","Keceriaan","Kemewahan"], answer:0, explanation:"Integritas = jujur, berpegang nilai."},
+      {id:9, category:"Sinonim", question:"Eskalasi", options:["Penurunan","Peningkatan","Stabilitas","Penetapan"], answer:1, explanation:"Eskalasi = kenaikan."},
+      {id:10, category:"Sinonim", question:"Mitigasi", options:["Pencegahan","Peringatan","Pembatasan","Pelacakan"], answer:0, explanation:"Mitigasi = upaya mengurangi/menahan risiko."},
+
+      // Antonim (11-20)
+      {id:11, category:"Antonim", question:"Konvensional", options:["Tradisional","Inovatif","Umum","Biasa"], answer:1, explanation:"Lawan dari konvensional adalah inovatif."},
+      {id:12, category:"Antonim", question:"Labil", options:["Stabil","Rapuh","Rawan","Lentur"], answer:0, explanation:"Labil ↔ stabil."},
+      {id:13, category:"Antonim", question:"Eksplisit", options:["Tersurat","Implisit","Jelas","Terang"], answer:1, explanation:"Eksplisit ↔ implisit."},
+      {id:14, category:"Antonim", question:"Redundan", options:["Berlebih","Efisien","Relevan","Akurat"], answer:1, explanation:"Redundan (berlebih) lawannya efisien."},
+      {id:15, category:"Antonim", question:"Otoriter", options:["Demokratis","Tegas","Disiplin","Tertib"], answer:0, explanation:"Otoriter ↔ demokratis."},
+      {id:16, category:"Antonim", question:"Parsial", options:["Menyeluruh","Sebagian","Lokal","Khusus"], answer:0, explanation:"Parsial ↔ total/menyeluruh."},
+      {id:17, category:"Antonim", question:"Skeptis", options:["Percaya","Ragu","Netral","Masif"], answer:0, explanation:"Skeptis ↔ percaya."},
+      {id:18, category:"Antonim", question:"Defisit", options:["Surplus","Minus","Susut","Anjlok"], answer:0, explanation:"Defisit ↔ surplus."},
+      {id:19, category:"Antonim", question:"Abstrak", options:["Konkret","Relatif","Absolut","Objektif"], answer:0, explanation:"Abstrak ↔ konkret."},
+      {id:20, category:"Antonim", question:"Minor", options:["Kecil","Rendah","Mayor","Tipis"], answer:2, explanation:"Minor ↔ mayor."},
+
+      // Analogi (21-30)
+      {id:21, category:"Analogi", question:"Dokter : Pasien = Guru : …", options:["Murid","Buku","Sekolah","Ujian"], answer:0, explanation:"Relasi profesi–objek layanan."},
+      {id:22, category:"Analogi", question:"Akar : Pohon = Pondasi : …", options:["Genteng","Bangunan","Pintu","Halaman"], answer:1, explanation:"Bagian penopang utama."},
+      {id:23, category:"Analogi", question:"Pena : Menulis = Mikroskop : …", options:["Mengukur","Melihat","Membesarkan","Mengamati"], answer:3, explanation:"Alat–fungsi spesifik (mengamati objek kecil)."},
+      {id:24, category:"Analogi", question:"Matahari : Siang = Bulan : …", options:["Tahun","Malam","Cahaya","Gelap"], answer:1, explanation:"Keterkaitan waktu dominan."},
+      {id:25, category:"Analogi", question:"Benih : Tanaman = Ide : …", options:["Pikiran","Produk","Inovasi","Prototipe"], answer:2, explanation:"Benih→tanaman; ide→inovasi."},
+      {id:26, category:"Analogi", question:"Termometer : Suhu = Barometer : …", options:["Tekanan udara","Kelembapan","Angin","Curah hujan"], answer:0, explanation:"Alat–besaran ukur."},
+      {id:27, category:"Analogi", question:"Editor : Naskah = Kurator : …", options:["Museum","Koleksi","Sejarah","Perpustakaan"], answer:1, explanation:"Kurator mengurasi koleksi."},
+      {id:28, category:"Analogi", question:"Lampu : Terang = Payung : …", options:["Hujan","Kering","Lindung","Teduh"], answer:1, explanation:"Hasil/tujuan penggunaan (membuat kering)."},
+      {id:29, category:"Analogi", question:"Kompas : Arah = Jam : …", options:["Detik","Waktu","Putaran","Angka"], answer:1, explanation:"Alat–informasi yang diberikan."},
+      {id:30, category:"Analogi", question:"Chef : Dapur = Masinis : …", options:["Rel","Stasiun","Lokomotif","Gerbong"], answer:2, explanation:"Profesi–lingkungan kerja inti."},
+
+      // Numerik/Deret/Aritmetika (31-40)
+      {id:31, category:"Numerik", question:"2, 4, 8, 16, …, 64. Angka yang hilang adalah …", options:["20","24","32","40"], answer:2, explanation:"Pola ×2, jadi sisipan 32."},
+      {id:32, category:"Numerik", question:"3, 6, 9, 15, 24, …", options:["33","36","39","42"], answer:2, explanation:"Selisih +3, +3, +6, +9, +12 ⇒ +15 → 39."},
+      {id:33, category:"Numerik", question:"5, 8, 14, 23, 35, …", options:["48","50","53","55"], answer:2, explanation:"Selisih +3, +6, +9, +12 ⇒ +15 → 53."},
+      {id:34, category:"Numerik", question:"1, 4, 9, 16, 25, …", options:["30","32","35","36"], answer:3, explanation:"Deret kuadrat: 6² = 36."},
+      {id:35, category:"Numerik", question:"13, 11, 16, 14, 19, 17, …", options:["20","22","18","21"], answer:1, explanation:"Pola berulang −2, +5 ⇒ berikutnya +5 → 22."},
+      {id:36, category:"Numerik", question:"2, 3, 5, 8, 12, 17, …", options:["21","23","24","26"], answer:1, explanation:"Selisih +1, +2, +3, +4, +5 ⇒ berikutnya +6 → 23."},
+      {id:37, category:"Numerik", question:"100, 90, 81, 73, …", options:["66","65","64","63"], answer:0, explanation:"Selisih −10, −9, −8 ⇒ −7 → 66."},
+      {id:38, category:"Numerik", question:"7, 10, 16, 25, 37, …", options:["50","52","54","55"], answer:1, explanation:"Selisih +3, +6, +9, +12 ⇒ +15 → 52."},
+      {id:39, category:"Numerik", question:"1, 2, 6, 24, …", options:["48","96","120","720"], answer:2, explanation:"Faktorial: 1!, 2!, 3!, 4!, 5! = 120."},
+      {id:40, category:"Aritmetika", question:"Rata-rata 6 bilangan = 12. Satu bilangan 18 dihapus. Rata-rata baru?", options:["10,8","11","12","12,4"], answer:0, explanation:"Total awal 72; sisa 54; 54/5 = 10,8."},
+    ];
+
+    // =============
+    // STATE & UTIL
+    // =============
+    let state = {
+      order: [...Array(QUESTIONS.length).keys()], // index ke QUESTIONS
+      answers: Array(QUESTIONS.length).fill(null),
+      marked: new Set(),
+      current: 0,
+      submitted: false,
+      showKey: false,
+      score: 0,
+    };
+
+    const el = {
+      quiz: document.getElementById('quiz'),
+      status: document.getElementById('status'),
+      result: document.getElementById('result'),
+      btnSubmit: document.getElementById('btnSubmit'),
+      btnReset: document.getElementById('btnReset'),
+      btnRandom: document.getElementById('btnRandom'),
+      btnToggleKunci: document.getElementById('btnToggleKunci'),
+      pillProgress: document.getElementById('pillProgress'),
+      prevQ: document.getElementById('prevQ'),
+      nextQ: document.getElementById('nextQ'),
+    };
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function updateProgressPill() {
+      const answered = state.answers.filter(v => v !== null).length;
+      el.pillProgress.textContent = `${answered}/${QUESTIONS.length} terjawab`;
+    }
+
+    function renderStatus() {
+      el.status.innerHTML = '';
+      state.order.forEach((qIdx, i) => {
+        const d = document.createElement('button');
+        d.className = 'dot' + (state.answers[qIdx] !== null ? ' answered' : '') + (state.marked.has(qIdx) ? ' marked' : '') + (state.current === i ? ' active' : '');
+        d.textContent = i + 1;
+        d.onclick = () => { state.current = i; renderAll(); };
+        el.status.appendChild(d);
+      });
+    }
+
+    function renderQuestion() {
+      const qIndex = state.order[state.current];
+      const q = QUESTIONS[qIndex];
+
+      const isAnswered = state.answers[qIndex] !== null;
+      const chosen = state.answers[qIndex];
+
+      let html = '';
+      html += `<div class="question-card">`;
+      html += `<div class="meta">`;
+      html += `<span class="pill">#${state.current + 1} · ${q.category}</span>`;
+      html += `<button class="btn warn" style="width:auto;padding:6px 10px;" id="markBtn">${state.marked.has(qIndex) ? 'Hapus Tanda' : 'Tandai Soal'}</button>`;
+      html += `</div>`;
+      html += `<div class="qtext">${q.question}</div>`;
+      html += `<div class="options">`;
+      q.options.forEach((opt, i) => {
+        const checked = chosen === i ? 'checked' : '';
+        html += `
+          <label class="opt">
+            <input type="radio" name="q_${qIndex}" value="${i}" ${checked} ${state.submitted ? 'disabled' : ''} />
+            <div><b>${String.fromCharCode(65 + i)}.</b> ${opt}</div>
+          </label>`;
+      });
+      html += `</div>`;
+      html += `<div class="foot">`;
+      html += `<button class="btn" id="clearBtn" style="width:auto;">Hapus Jawaban</button>`;
+      html += `</div>`;
+
+      // penjelasan (disembunyikan sampai submit + toggle)
+      const correctLetter = String.fromCharCode(65 + q.answer);
+      html += `<div class="explain ${state.submitted && state.showKey ? 'show' : ''}" id="explain">
+        <div><span class="ans">Jawaban benar: ${correctLetter}. ${q.options[q.answer]}</span></div>
+        <div class="small" style="margin-top:6px;">Pembahasan: ${q.explanation}</div>
+      </div>`;
+
+      html += `</div>`;
+
+      el.quiz.innerHTML = html;
+
+      // listeners
+      const inputs = el.quiz.querySelectorAll(`input[name="q_${qIndex}"]`);
+      inputs.forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          state.answers[qIndex] = Number(e.target.value);
+          updateProgressPill();
+          renderStatus();
+        });
+      });
+
+      document.getElementById('markBtn').onclick = () => {
+        if (state.marked.has(qIndex)) state.marked.delete(qIndex); else state.marked.add(qIndex);
+        renderStatus();
+        renderQuestion();
+      };
+
+      document.getElementById('clearBtn').onclick = () => {
+        state.answers[qIndex] = null; renderQuestion(); updateProgressPill(); renderStatus();
+      };
+    }
+
+    function renderAll() {
+      renderStatus();
+      renderQuestion();
+      updateProgressPill();
+    }
+
+    function grade() {
+      let score = 0;
+      QUESTIONS.forEach((q, i) => {
+        if (state.answers[i] === q.answer) score++;
+      });
+      state.score = score;
+      el.result.style.display = 'block';
+      const percentage = Math.round((score / QUESTIONS.length) * 100);
+      const unanswered = QUESTIONS.length - state.answers.filter(v => v !== null).length;
+      el.result.innerHTML = `
+        <div style="font-weight:800; font-size:18px;">Hasil Penilaian</div>
+        <div class="small" style="margin-top:6px;">Benar: <b>${score}</b> / ${QUESTIONS.length} (≈ ${percentage}%) · Tidak terjawab: ${unanswered}</div>
+        <hr class="sep"/>
+        <div class="small">Gunakan tombol <b>Tampilkan Kunci & Pembahasan</b> untuk mempelajari jawaban.</div>
+      `;
+      el.btnToggleKunci.disabled = false;
+    }
+
+    // =============
+    // EVENTS
+    // =============
+    el.btnRandom.onclick = () => {
+      state.order = shuffle(state.order);
+      state.current = 0;
+      renderAll();
+    };
+
+    el.btnReset.onclick = () => {
+      if (!confirm('Reset semua jawaban?')) return;
+      state.answers = Array(QUESTIONS.length).fill(null);
+      state.marked = new Set();
+      state.current = 0;
+      state.submitted = false;
+      state.showKey = false;
+      el.result.style.display = 'none';
+      el.btnToggleKunci.disabled = true;
+      renderAll();
+    };
+
+    el.btnSubmit.onclick = () => {
+      if (!confirm('Kumpulkan dan nilai jawaban sekarang?')) return;
+      state.submitted = true;
+      grade();
+      renderAll();
+    };
+
+    el.btnToggleKunci.onclick = () => {
+      state.showKey = !state.showKey;
+      el.btnToggleKunci.textContent = state.showKey ? 'Sembunyikan Kunci & Pembahasan' : 'Tampilkan Kunci & Pembahasan';
+      renderQuestion();
+    };
+
+    el.prevQ.onclick = () => {
+      state.current = Math.max(0, state.current - 1);
+      renderAll();
+    };
+
+    el.nextQ.onclick = () => {
+      state.current = Math.min(state.order.length - 1, state.current + 1);
+      renderAll();
+    };
+
+    // INIT
+    document.getElementById('pillProgress').textContent = `0/${QUESTIONS.length} terjawab`;
+    renderAll();
+  </script>
+</body>
+</html>
